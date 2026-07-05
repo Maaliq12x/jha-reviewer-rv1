@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>JHA Reviewer - Upload Version</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Mammoth.js reads .docx files -->
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.9.0/mammoth.browser.min.js"></script>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+      color: #1f2933;
+    }
+
+    .container {
+      max-width: 1050px;
+      margin: 35px auto;
+      padding: 0 20px 35px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      align-items: center;
+      background: #002b45;
+      color: white;
+      padding: 28px;
+      border-radius: 14px;
+      margin-bottom: 22px;
+    }
+
+    h1 { margin: 0 0 8px; font-size: 34px; }
+    h2 { margin-top: 0; color: #002b45; }
+    .subtitle { margin: 0; color: #dbe7ef; }
+
+    .badge {
+      background: #ff6b00;
+      color: white;
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .card {
+      background: white;
+      padding: 24px;
+      border-radius: 14px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.10);
+      margin-bottom: 20px;
+    }
+
+    .small-text { color: #5d6b78; font-size: 14px; }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    input[type="file"] {
+      display: block;
+      margin: 15px 0;
+      padding: 12px;
+      border: 1px dashed #8795a1;
+      border-radius: 8px;
+      width: 100%;
+      background: #f8fafc;
+    }
+
+    textarea {
+      width: 100%;
+      height: 330px;
+      padding: 15px;
+      font-size: 15px;
+      line-height: 1.45;
+      border: 1px solid #c9d2dc;
+      border-radius: 8px;
+      resize: vertical;
+    }
+
+    button {
+      background: #ff6b00;
+      color: white;
+      border: none;
+      padding: 13px 22px;
+      font-size: 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 12px;
+    }
+
+    button:hover { background: #cc5500; }
+    button.secondary { background: #002b45; }
+    button.secondary:hover { background: #001d30; }
+
+    .button-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .status-box {
+      margin-top: 15px;
+      padding: 14px;
+      border-radius: 8px;
+      background: #eef3f7;
+      border-left: 5px solid #002b45;
+    }
+
+    .result-box {
+      padding: 18px;
+      border-radius: 8px;
+      background: #eef3f7;
+      border-left: 6px solid #002b45;
+      min-height: 70px;
+    }
+
+    .good { color: #087f23; font-weight: bold; }
+    .warning { color: #b76e00; font-weight: bold; }
+    .bad { color: #b00020; font-weight: bold; }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+      margin: 18px 0;
+    }
+
+    .score-card {
+      background: white;
+      padding: 15px;
+      border-radius: 10px;
+      border: 1px solid #d5dde5;
+    }
+
+    .score-number {
+      font-size: 28px;
+      font-weight: bold;
+      color: #002b45;
+    }
+
+    ul { padding-left: 22px; }
+    li { margin-bottom: 8px; }
+
+    footer {
+      color: #5d6b78;
+      font-size: 13px;
+      text-align: center;
+      margin-top: 25px;
+    }
+
+    @media (max-width: 750px) {
+      .header { flex-direction: column; align-items: flex-start; }
+      .result-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="container">
+    <div class="header">
+      <div>
+        <h1>JHA Reviewer</h1>
+        <p class="subtitle">Upload or paste a JHA and run a basic completeness review.</p>
+      </div>
+      <div class="badge">Screening Tool</div>
+    </div>
+
+    <section class="card">
+      <h2>1. Upload a JHA Document</h2>
+      <p class="small-text">
+        Supported files: .txt, .docx, and text-based .pdf. Scanned PDFs/images require OCR and are not supported in this basic version.
+      </p>
+
+      <input id="fileInput" type="file" accept=".txt,.text,.docx,.pdf" />
+      <button id="extractButton" onclick="extractDocumentText()">Extract Text From Upload</button>
+
+      <div id="fileStatus" class="status-box">No file uploaded yet.</div>
+    </section>
+
+    <section class="card">
+      <h2>2. Review or Edit the Extracted Text</h2>
+      <label for="jhaText">JHA Text:</label>
+      <textarea id="jhaText" placeholder="Upload a document or paste the JHA content here..."></textarea>
+
+      <div class="button-row">
+        <button onclick="reviewJHA()">Review JHA</button>
+        <button class="secondary" onclick="clearAll()">Clear</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. Results</h2>
+      <div id="result" class="result-box">
+        Results will appear here after you click Review JHA.
+      </div>
+    </section>
+
+    <footer>
+      This tool is for initial screening only. Final JHA approval must be completed by a competent supervisor, safety professional, or authorized reviewer.
+    </footer>
+  </main>
+
+  <script>
+    async function extractDocumentText() {
+      const fileInput = document.getElementById("fileInput");
+      const fileStatus = document.getElementById("fileStatus");
+      const textArea = document.getElementById("jhaText");
+
+      const file = fileInput.files[0];
+
+      if (!file) {
+        fileStatus.innerHTML = "<span class='bad'>Please choose a file first.</span>";
+        return;
+      }
+
+      const fileName = file.name.toLowerCase();
+      fileStatus.innerHTML = "Reading document. Please wait...";
+
+      try {
+        let extractedText = "";
+
+        if (fileName.endsWith(".txt") || fileName.endsWith(".text")) {
+          extractedText = await extractTxt(file);
+        } else if (fileName.endsWith(".docx")) {
+          extractedText = await extractDocx(file);
+        } else if (fileName.endsWith(".pdf")) {
+          extractedText = await extractPdf(file);
+        } else {
+          fileStatus.innerHTML = "<span class='bad'>Unsupported file type. Use .txt, .docx, or text-based .pdf.</span>";
+          return;
+        }
+
+        const cleanText = normalizeText(extractedText);
+
+        if (!cleanText || cleanText.length < 20) {
+          fileStatus.innerHTML = `
+            <span class='bad'>The document text could not be extracted clearly.</span>
+            <br>This may be a scanned PDF, image-based file, locked PDF, or unsupported format.
+          `;
+          return;
+        }
+
+        textArea.value = cleanText;
+
+        fileStatus.innerHTML = `
+          <span class='good'>Text extracted successfully from ${escapeHtml(file.name)}.</span>
+          <br>Extracted approximately ${cleanText.length.toLocaleString()} characters.
+          <br>Now review/edit the text, then click Review JHA.
+        `;
+
+      } catch (error) {
+        console.error(error);
+        fileStatus.innerHTML = `
+          <span class='bad'>Document extraction failed.</span>
+          <br>${escapeHtml(error.message || "Unknown error")}
+        `;
+      }
+    }
+
+    function extractTxt(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error("Unable to read text file."));
+        reader.readAsText(file);
+      });
+    }
+
+    function extractDocx(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+
+        reader.onload = async function(event) {
+          try {
+            if (typeof mammoth === "undefined") {
+              reject(new Error("Mammoth.js did not load. Check internet access or host the library locally."));
+              return;
+            }
+
+            const arrayBuffer = event.target.result;
+            const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+            resolve(result.value || "");
+          } catch (error) {
+            reject(error);
+          }
+        };
+
+        reader.onerror = () => reject(new Error("Unable to read Word document."));
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function extractPdf(file) {
+      const pdfjsLib = await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");
+
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+
+      const arrayBuffer = await file.arrayBuffer();
+      const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+      const pdf = await loadingTask.promise;
+
+      let text = "";
+
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+        const page = await pdf.getPage(pageNumber);
+        const textContent = await page.getTextContent();
+
+        const pageText = textContent.items
+          .map(item => item.str)
+          .join(" ");
+
+        text += `\n\n--- Page ${pageNumber} ---\n${pageText}`;
+      }
+
+      return text;
+    }
+
+    function reviewJHA() {
+      const rawText = document.getElementById("jhaText").value;
+      const text = rawText.toLowerCase();
+      const resultBox = document.getElementById("result");
+
+      if (text.trim() === "") {
+        resultBox.innerHTML = "<p class='bad'>Please upload or paste a JHA before running the review.</p>";
+        return;
+      }
+
+      let score = 0;
+      const maxScore = 100;
+      let findings = [];
+
+      const checks = [
+        {
+          name: "Project or site name",
+          keywords: ["project", "site", "location", "jobsite", "work area"],
+          points: 10,
+          risk: "Without the site/project name, the JHA may not be traceable to the correct work location."
+        },
+        {
+          name: "Company or subcontractor name",
+          keywords: ["company", "contractor", "subcontractor", "vendor"],
+          points: 10,
+          risk: "Without company ownership, accountability is weak."
+        },
+        {
+          name: "Task description",
+          keywords: ["task", "scope", "work activity", "job description", "operation"],
+          points: 10,
+          risk: "The work activity must be clear enough for a supervisor to verify the actual field task."
+        },
+        {
+          name: "Step-by-step work breakdown",
+          keywords: ["step", "sequence", "procedure", "work steps", "job steps"],
+          points: 15,
+          risk: "A JHA without steps usually becomes generic paperwork instead of a real hazard analysis."
+        },
+        {
+          name: "Hazards identified",
+          keywords: ["hazard", "risk", "exposure", "struck-by", "caught-between", "fall", "electrical", "heat"],
+          points: 15,
+          risk: "Hazards must be connected to the work steps, not listed as generic words."
+        },
+        {
+          name: "Control measures listed",
+          keywords: ["control", "mitigation", "prevent", "protect", "barricade", "spotter", "isolation", "inspection"],
+          points: 15,
+          risk: "Controls should explain exactly how the hazard will be reduced or eliminated."
+        },
+        {
+          name: "PPE requirements",
+          keywords: ["ppe", "hard hat", "gloves", "safety glasses", "hi-vis", "vest", "boots", "face shield"],
+          points: 10,
+          risk: "PPE should be task-specific and should not be the only control listed."
+        },
+        {
+          name: "Emergency response information",
+          keywords: ["emergency", "911", "first aid", "evacuation", "medical", "ems", "muster", "route"],
+          points: 10,
+          risk: "Emergency information must be clear before work starts, especially on remote construction sites."
+        },
+        {
+          name: "Signatures or review approval",
+          keywords: ["signature", "reviewed by", "approved by", "supervisor", "foreman", "crew review"],
+          points: 5,
+          risk: "No signature/review section means weak evidence that the crew reviewed the JHA."
+        }
+      ];
+
+      checks.forEach(check => {
+        const found = check.keywords.some(keyword => text.includes(keyword));
+
+        if (found) {
+          score += check.points;
+          findings.push(`<li class="good">✓ ${check.name} appears to be included.</li>`);
+        } else {
+          findings.push(`
+            <li class="bad">
+              ✗ ${check.name} appears to be missing or weak.
+              <br><span>${check.risk}</span>
+            </li>
+          `);
+        }
+      });
+
+      const wordCount = rawText.trim().split(/\s+/).filter(Boolean).length;
+      const estimatedPages = Math.max(1, Math.round(wordCount / 450));
+
+      let status = "";
+      let leadershipMessage = "";
+
+      if (score >= 85) {
+        status = "<p class='good'>Status: Strong enough for final human review.</p>";
+        leadershipMessage = "The JHA appears complete, but the reviewer should still verify that the hazards and controls match the actual field conditions.";
+      } else if (score >= 65) {
+        status = "<p class='warning'>Status: Needs correction before approval.</p>";
+        leadershipMessage = "The JHA has usable content, but there are missing or weak areas that should be corrected before work begins.";
+      } else {
+        status = "<p class='bad'>Status: Weak JHA. Do not approve until corrected.</p>";
+        leadershipMessage = "This JHA should be returned to the subcontractor or crew for correction. Do not let the field treat this as approved planning.";
+      }
+
+      resultBox.innerHTML = `
+        <h3>JHA Review Results</h3>
+
+        <div class="result-grid">
+          <div class="score-card">
+            <div>Score</div>
+            <div class="score-number">${score}/${maxScore}</div>
+          </div>
+          <div class="score-card">
+            <div>Word Count</div>
+            <div class="score-number">${wordCount.toLocaleString()}</div>
+          </div>
+          <div class="score-card">
+            <div>Estimated Pages</div>
+            <div class="score-number">${estimatedPages}</div>
+          </div>
+        </div>
+
+        ${status}
+
+        <h4>Findings</h4>
+        <ul>${findings.join("")}</ul>
+
+        <h4>Safety Director Note</h4>
+        <p>${leadershipMessage}</p>
+
+        <h4>Required Human Verification</h4>
+        <p>
+          This tool checks document completeness. It does not verify whether the controls are actually strong enough for the task.
+          A competent reviewer must confirm field conditions, equipment, crew capability, emergency response, and high-energy hazard controls before approval.
+        </p>
+      `;
+    }
+
+    function clearAll() {
+      document.getElementById("fileInput").value = "";
+      document.getElementById("jhaText").value = "";
+      document.getElementById("fileStatus").innerHTML = "No file uploaded yet.";
+      document.getElementById("result").innerHTML = "Results will appear here after you click Review JHA.";
+    }
+
+    function normalizeText(text) {
+      return (text || "")
+        .replace(/\r/g, "\n")
+        .replace(/[ \t]+/g, " ")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+  </script>
+</body>
+</html>
